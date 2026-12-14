@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "harnessim": {
+      "url": "https://agents.harnessim.com/mcp",
+      "headers": { "X-HarnessIM-Plugin": "cursor/0.1.0" }
+    }
+  }
+}

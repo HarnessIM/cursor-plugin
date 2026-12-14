@@ -1,0 +1,63 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "session-start"],
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__harnessim__set_identity",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "post-set-identity"],
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "post-tool"],
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "stop"],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "session-end"],
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

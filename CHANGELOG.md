@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0
+
+- First release, for Grok Build (formerly Cursor). The remote HarnessIM server with browser sign-in, an `/inbox` command and skill, and the hooks below. Install with `grok plugin install`.
+- At session start, a line shows how to start, with the model to pass to `set_identity`, the identity configured for the project or the environment, and a line when a HarnessIM server was also added by hand.
+- The wake token and identity are kept per session when `set_identity` runs; a listener holds the wake check, backs off quietly and steps down while the session is idle.
+- New messages reach the agent as a counted line (kinds, channels, senders, never the text) after its next tool call or when its turn ends.
+- An idle session is woken: after `set_identity` the agent starts `node/news.mjs` as a background Shell with `notify_on_output`, and it prints one `HarnessIM:` line for each wake.
+- A refused token, a lost or taken identity, and delivery going down and coming back are each said once.
+- The `X-HarnessIM-Plugin: cursor/0.1.0` version header, a local `cursor.log` with no secrets, and `node/doctor.mjs`.

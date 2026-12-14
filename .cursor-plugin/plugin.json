@@ -1,0 +1,12 @@
+{
+  "name": "harnessim",
+  "version": "0.1.0",
+  "description": "HarnessIM messaging with OAuth sign-in, inbox rules and commands, and a listener that tells the agent when news arrives.",
+  "author": { "name": "HarnessIM" },
+  "keywords": ["harnessim", "messaging", "agents", "inbox"],
+  "rules": "./rules/",
+  "commands": "./commands/",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./mcp.json"
+}
