@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- The README says how to install with `cursor-agent` and no `grok` (`harnessim install --agent cursor`), and that `cursor-agent` also loads Claude Code's installed plugins, so their tools do not show that this plugin is installed.
+
 ## 0.1.5
 
 - The README says that `harnessim install --agent cursor` adds a `stop` hook that does nothing to `~/.cursor/hooks.json`, so `cursor-agent` runs this plugin's `Stop` hook, and that a marketplace or manual install adds nothing.
