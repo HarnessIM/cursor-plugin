@@ -544,6 +544,7 @@ function wakeClient(deps) {
 
 var TOKEN = /^wt_[A-Za-z0-9._-]+$/;
 var LINE = /^Wake token: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
+var CLAIM_LINE = /^Wake claim: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
 var REDEEM_TIMEOUT_MS = 5000;
 function structured(response) {
   if (!response || typeof response !== "object" || Array.isArray(response))
@@ -564,6 +565,12 @@ function wakeFromSetIdentity(toolResponse) {
   if (!line)
     return;
   return withUrl({ token: line[1] ?? "", url: line[2] ?? "" });
+}
+function claimFromSetIdentity(toolResponse) {
+  const line = CLAIM_LINE.exec(toolText(toolResponse));
+  if (!line)
+    return;
+  return { claim: line[1] ?? "", url: line[2] ?? "" };
 }
 function withUrl(grant) {
   return grant.url !== undefined && /^https?:\/\//.test(grant.url) ? grant : { token: grant.token };
@@ -598,6 +605,19 @@ async function redeemWakeClaim(found, options) {
   } catch {
     return;
   }
+}
+async function wakeGrantFromSetIdentity(toolResponse, options) {
+  const direct = wakeFromSetIdentity(toolResponse);
+  if (direct)
+    return direct;
+  const claim = claimFromSetIdentity(toolResponse);
+  return claim ? redeemWakeClaim(claim, options) : undefined;
+}
+function wakeGrantOf(deps, response) {
+  return wakeGrantFromSetIdentity(response, {
+    ...deps.fetch ? { fetch: deps.fetch } : {},
+    fallbackUrl: `${loadDepsConfig(deps).baseUrl}/wake`
+  });
 }
 
 function wakeNotice(identity, waiting) {
@@ -978,7 +998,7 @@ function abortableSleep(ms, signal) {
 
 import { homedir } from "node:os";
 import { join as join3 } from "node:path";
-var VERSION2 = "0.1.0";
+var VERSION2 = "0.1.1";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function dataDirectory(env = process.env) {

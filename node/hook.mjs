@@ -879,6 +879,7 @@ var AUTH_CODES = new Set([
 
 var TOKEN = /^wt_[A-Za-z0-9._-]+$/;
 var LINE = /^Wake token: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
+var CLAIM_LINE = /^Wake claim: (wt_[A-Za-z0-9._-]+) — GET (\S+) with it/m;
 var REDEEM_TIMEOUT_MS = 5000;
 function structured(response) {
   if (!response || typeof response !== "object" || Array.isArray(response))
@@ -899,6 +900,12 @@ function wakeFromSetIdentity(toolResponse) {
   if (!line)
     return;
   return withUrl({ token: line[1] ?? "", url: line[2] ?? "" });
+}
+function claimFromSetIdentity(toolResponse) {
+  const line = CLAIM_LINE.exec(toolText(toolResponse));
+  if (!line)
+    return;
+  return { claim: line[1] ?? "", url: line[2] ?? "" };
 }
 function withUrl(grant) {
   return grant.url !== undefined && /^https?:\/\//.test(grant.url) ? grant : { token: grant.token };
@@ -933,6 +940,19 @@ async function redeemWakeClaim(found, options) {
   } catch {
     return;
   }
+}
+async function wakeGrantFromSetIdentity(toolResponse, options) {
+  const direct = wakeFromSetIdentity(toolResponse);
+  if (direct)
+    return direct;
+  const claim = claimFromSetIdentity(toolResponse);
+  return claim ? redeemWakeClaim(claim, options) : undefined;
+}
+function wakeGrantOf(deps, response) {
+  return wakeGrantFromSetIdentity(response, {
+    ...deps.fetch ? { fetch: deps.fetch } : {},
+    fallbackUrl: `${loadDepsConfig(deps).baseUrl}/wake`
+  });
 }
 
 var MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9 .:_\-[\]()/+]{0,59}$/;
@@ -995,7 +1015,7 @@ function noteTurn(dataDir, sessionId, now = Date.now()) {
 
 import { homedir } from "node:os";
 import { join as join3 } from "node:path";
-var VERSION2 = "0.1.0";
+var VERSION2 = "0.1.1";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function dataDirectory(env = process.env) {
@@ -1180,6 +1200,33 @@ function additionalContext(text, grok = false) {
 function followup(text, grok = false) {
   return JSON.stringify(grok ? { decision: "block", reason: newsLine(text) } : { followup_message: newsLine(text) });
 }
+async function postSetIdentity(input, deps, now = Date.now) {
+  const id = sessionIdOf(input, deps.env);
+  if (!id)
+    return NONE;
+  if (!/(^|_|__)set_identity$/.test(input.tool_name ?? ""))
+    return NONE;
+  const response = parseJson(input.result_json ?? input.tool_response);
+  const identity = identityFromSetIdentity(parseJson(input.tool_input), response);
+  if (!identity)
+    return NONE;
+  const grant = await wakeGrantOf(cursorDeps(deps), response);
+  const at = new Date(now()).toISOString();
+  updateState(deps.dataDir, id, (state) => {
+    state.identity = { ...identity, source: "set_identity", at };
+    delete state.identityLost;
+    if (grant) {
+      if (state.wake?.token !== grant.token)
+        state.wake = { ...grant, at, since: null };
+    } else
+      delete state.wake;
+  });
+  if (readRuntime(deps.dataDir, id)?.lostToldAt)
+    changeRuntime(deps.dataDir, id, (value) => {
+      delete value.lostToldAt;
+    });
+  return NONE;
+}
 function hook(entry, input, deps, now = Date.now) {
   if (entry === "pre-mcp")
     return preMcp(input, deps.env);
@@ -1220,30 +1267,6 @@ function hook(entry, input, deps, now = Date.now) {
       servers
     ].filter((part) => part !== undefined).join(" ");
     return JSON.stringify(grok ? { systemMessage: text } : { additional_context: text });
-  }
-  if (entry === "post-set-identity") {
-    if (!/(^|_|__)set_identity$/.test(input.tool_name ?? ""))
-      return NONE;
-    const response = parseJson(input.result_json ?? input.tool_response);
-    const identity = identityFromSetIdentity(parseJson(input.tool_input), response);
-    if (!identity)
-      return NONE;
-    const grant = wakeFromSetIdentity(response);
-    const at = new Date(now()).toISOString();
-    updateState(deps.dataDir, id, (state) => {
-      state.identity = { ...identity, source: "set_identity", at };
-      delete state.identityLost;
-      if (grant) {
-        if (state.wake?.token !== grant.token)
-          state.wake = { ...grant, at, since: null };
-      } else
-        delete state.wake;
-    });
-    if (readRuntime(deps.dataDir, id)?.lostToldAt)
-      changeRuntime(deps.dataDir, id, (value) => {
-        delete value.lostToldAt;
-      });
-    return NONE;
   }
   if (entry === "stop") {
     if (grok && input.reason !== undefined && input.reason !== "end_turn")
@@ -1298,11 +1321,8 @@ try {
   const input = JSON.parse(readFileSync4(0, "utf8"));
   const entry = process.argv[2] ?? "";
   const dataDir = dataDirectory();
-  out = hook(entry, input, {
-    env: process.env,
-    dataDir,
-    cwd: process.cwd()
-  });
+  const deps = { env: process.env, dataDir, cwd: process.cwd() };
+  out = entry === "post-set-identity" ? await postSetIdentity(input, deps) : hook(entry, input, deps);
   const id = sessionIdOf(input, process.env);
   const tool = safeText(input.tool_name);
   const version = safeText(input.cursor_version);

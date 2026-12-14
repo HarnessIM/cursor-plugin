@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- After `set_identity`, the plugin trades the one-time wake claim the server now sends for the session's wake token, so live notifications start again and the token itself never appears in the agent's conversation. Start the wake check with the claim within two minutes of binding.
+
 ## 0.1.0
 
 - First release, for Grok Build (formerly Cursor). The remote HarnessIM server with browser sign-in, an `/inbox` command and skill, and the hooks below. Install with `grok plugin install`.
