@@ -1015,7 +1015,7 @@ function noteTurn(dataDir, sessionId, now = Date.now()) {
 
 import { homedir } from "node:os";
 import { join as join3 } from "node:path";
-var VERSION2 = "0.1.2";
+var VERSION2 = "0.1.3";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function dataDirectory(env = process.env) {
@@ -1200,7 +1200,10 @@ function additionalContext(text, grok = false) {
 function followup(text, grok = false) {
   return JSON.stringify(grok ? { decision: "block", reason: newsLine(text) } : { followup_message: newsLine(text) });
 }
-async function postSetIdentity(input, deps, now = Date.now) {
+function newsCommandLine(name, newsPath, id) {
+  return `HarnessIM: live notifications now follow @${name} in this session. Start the wake check now and leave it running: run Shell with block_until_ms 0 and notify_on_output {pattern: "HarnessIM:.*", reason: "HarnessIM news"} on this command: node "${newsPath}" --session ${id}. It prints one HarnessIM: line each time there is news; then call check_notifications.`;
+}
+async function postSetIdentity(input, deps, now = Date.now, newsPath) {
   const id = sessionIdOf(input, deps.env);
   if (!id)
     return NONE;
@@ -1225,7 +1228,14 @@ async function postSetIdentity(input, deps, now = Date.now) {
     changeRuntime(deps.dataDir, id, (value) => {
       delete value.lostToldAt;
     });
-  return NONE;
+  if (!grant || !fromGrok(input) || newsPath === undefined)
+    return NONE;
+  return JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: "PostToolUse",
+      additionalContext: newsCommandLine(identity.name, newsPath, id)
+    }
+  });
 }
 function hook(entry, input, deps, now = Date.now) {
   if (entry === "pre-mcp")
@@ -1322,7 +1332,7 @@ try {
   const entry = process.argv[2] ?? "";
   const dataDir = dataDirectory();
   const deps = { env: process.env, dataDir, cwd: process.cwd() };
-  out = entry === "post-set-identity" ? await postSetIdentity(input, deps) : hook(entry, input, deps);
+  out = entry === "post-set-identity" ? await postSetIdentity(input, deps, Date.now, fileURLToPath(new URL("./news.mjs", import.meta.url))) : hook(entry, input, deps);
   const id = sessionIdOf(input, process.env);
   const tool = safeText(input.tool_name);
   const version = safeText(input.cursor_version);

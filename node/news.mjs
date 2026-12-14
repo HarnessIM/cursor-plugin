@@ -998,7 +998,7 @@ function abortableSleep(ms, signal) {
 
 import { homedir } from "node:os";
 import { join as join3 } from "node:path";
-var VERSION2 = "0.1.2";
+var VERSION2 = "0.1.3";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function dataDirectory(env = process.env) {
@@ -1213,7 +1213,32 @@ async function runCompanion(original, id, nonce, signal, pause = abortableSleep,
   }
 }
 
-var NO_TOKEN_LINE = "HarnessIM: the wake check did not start: set HARNESSIM_WAKE_TOKEN to the Wake token or Wake claim set_identity gave you, then run it again.";
+var NO_TOKEN_LINE = "HarnessIM: the wake check did not start: this session has no wake token yet. Call set_identity, then run the command it gives you.";
+function sessionTokenOf(argv, dataDir, env) {
+  if (argv.includes("--session")) {
+    const id = sessionArg(argv);
+    if (id === undefined)
+      return "";
+    const state = loadState(dataDir, id);
+    return state.wake?.dead === true ? "" : state.wake?.token ?? "";
+  }
+  return (env.HARNESSIM_WAKE_TOKEN ?? "").trim();
+}
+var FLUSH_MS = 2000;
+function takePending(dataDir, id) {
+  let text;
+  changeRuntime(dataDir, id, (value) => {
+    text = value.pending;
+    delete value.pending;
+    delete value.pendingAt;
+  });
+  return text === undefined ? undefined : newsPrint(`HarnessIM: ${text}`);
+}
+function sessionArg(argv) {
+  const at = argv.indexOf("--session");
+  const id = at >= 0 ? argv[at + 1] ?? "" : "";
+  return SESSION_ID.test(id) ? id : undefined;
+}
 function newsPrint(line) {
   const text = line.replace(/\s+/g, " ").trim();
   return text.startsWith("HarnessIM:") ? text : `HarnessIM: ${text.replace(/^HarnessIM\s+/, "")}`;
@@ -1227,34 +1252,38 @@ function newsSession(token) {
   return SESSION_ID.test(id) ? id : undefined;
 }
 
-var given = (process.env.HARNESSIM_WAKE_TOKEN ?? "").trim();
+var dataDir = dataDirectory();
+var given = sessionTokenOf(process.argv.slice(2), dataDir, process.env);
 if (newsSession(given) === undefined) {
   process.stdout.write(`${NO_TOKEN_LINE}
 `);
   process.exit(1);
 }
-var redeemed = await redeemWakeClaim({ claim: given }, {
+var session = sessionArg(process.argv.slice(2));
+var redeemed = session !== undefined ? undefined : await redeemWakeClaim({ claim: given }, {
   fallbackUrl: `${loadConfig(process.env).baseUrl}/wake`,
   headers: { [PLUGIN_HEADER]: CLIENT_VERSION }
 });
 var token = redeemed?.token ?? given;
-var id = newsSession(token);
+var id = session ?? newsSession(token);
 if (id === undefined) {
   process.stdout.write(`${NO_TOKEN_LINE}
 `);
   process.exit(1);
 }
-var dataDir = dataDirectory();
-var at = new Date().toISOString();
-updateState(dataDir, id, (state) => {
-  if (state.wake?.token !== token)
-    state.wake = { token, at, since: null };
-});
+if (session === undefined) {
+  const at = new Date().toISOString();
+  updateState(dataDir, id, (state) => {
+    if (state.wake?.token !== token)
+      state.wake = { token, at, since: null };
+  });
+}
 var nonce = randomUUID2();
 changeRuntime(dataDir, id, (value) => {
   value.ended = false;
   value.nonce = nonce;
   value.pid = process.pid;
+  value.heartbeat = Date.now();
   value.cwd = process.cwd();
 });
 var controller = new AbortController;
@@ -1263,8 +1292,20 @@ for (const name of ["SIGTERM", "SIGINT", "SIGHUP"])
 process.stdout.on("error", () => controller.abort());
 process.stdout.write(`watching for HarnessIM news
 `);
+var flush = () => {
+  try {
+    const line = takePending(dataDir, id);
+    if (line !== undefined)
+      process.stdout.write(`${line}
+`);
+  } catch {}
+};
+flush();
+var flushing = setInterval(flush, FLUSH_MS);
+controller.signal.addEventListener("abort", () => clearInterval(flushing));
 await runCompanion({ env: process.env, dataDir, cwd: process.cwd() }, id, nonce, controller.signal, undefined, (line) => {
   process.stdout.write(`${newsPrint(line)}
 `);
 });
+clearInterval(flushing);
 process.exit(0);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- In Grok Build, after `set_identity`, the agent is told the one command that wakes it when idle: `node …/news.mjs --session <id>`, run as a background Shell with `notify_on_output`. The command names the session, never the wake token or claim. It takes over the session's listener, so each piece of news reaches the agent once.
+
 ## 0.1.2
 
 - The hook commands name the plugin folder with `${CLAUDE_PLUGIN_ROOT}`, which `cursor-agent` fills in. Before, they named `${GROK_PLUGIN_ROOT}`, which it leaves as text. A 0.1.2 hook has not been seen to run in `cursor-agent` yet.
