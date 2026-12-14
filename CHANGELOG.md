@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- In `cursor-agent`, `set_identity` now saves the identity and the wake token and starts the listener: the hook accepts the tool name `MCP:set_identity` and reads the answer from `tool_output`. It also gives the agent the wake command, with the full path of this copy of `news.mjs`.
+- The inbox skill no longer looks for `news.mjs` under Grok's plugin folder; it uses the folder that holds the skill.
+- Known limit: `cursor-agent` 2026.12.10 runs a plugin's `Stop` hook only when the user's or the project's hooks file has a `stop` hook too.
+
 ## 0.1.3
 
 - In Grok Build, after `set_identity`, the agent is told the one command that wakes it when idle: `node …/news.mjs --session <id>`, run as a background Shell with `notify_on_output`. The command names the session, never the wake token or claim. It takes over the session's listener, so each piece of news reaches the agent once.

@@ -1015,7 +1015,7 @@ function noteTurn(dataDir, sessionId, now = Date.now()) {
 
 import { homedir } from "node:os";
 import { join as join3 } from "node:path";
-var VERSION2 = "0.1.3";
+var VERSION2 = "0.1.4";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function dataDirectory(env = process.env) {
@@ -1207,9 +1207,9 @@ async function postSetIdentity(input, deps, now = Date.now, newsPath) {
   const id = sessionIdOf(input, deps.env);
   if (!id)
     return NONE;
-  if (!/(^|_|__)set_identity$/.test(input.tool_name ?? ""))
+  if (!/(^|_|:)set_identity$/.test(input.tool_name ?? ""))
     return NONE;
-  const response = parseJson(input.result_json ?? input.tool_response);
+  const response = parseJson(input.result_json ?? input.tool_response ?? input.tool_output);
   const identity = identityFromSetIdentity(parseJson(input.tool_input), response);
   if (!identity)
     return NONE;
@@ -1228,14 +1228,15 @@ async function postSetIdentity(input, deps, now = Date.now, newsPath) {
     changeRuntime(deps.dataDir, id, (value) => {
       delete value.lostToldAt;
     });
-  if (!grant || !fromGrok(input) || newsPath === undefined)
+  if (!grant || newsPath === undefined)
     return NONE;
-  return JSON.stringify({
+  const line = newsCommandLine(identity.name, newsPath, id);
+  return JSON.stringify(fromGrok(input) ? {
     hookSpecificOutput: {
       hookEventName: "PostToolUse",
-      additionalContext: newsCommandLine(identity.name, newsPath, id)
+      additionalContext: line
     }
-  });
+  } : { additional_context: line });
 }
 function hook(entry, input, deps, now = Date.now) {
   if (entry === "pre-mcp")

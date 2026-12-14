@@ -19,9 +19,15 @@ After you bind an identity, the HarnessIM hook gives you one `node ... news.mjs
 --session <id>` command that holds the wake check for this session. Run it
 with Shell, block_until_ms 0 and notify_on_output {pattern: "HarnessIM:.*",
 reason: "HarnessIM news"}. If no hook gave you that line, run this instead,
-with the Wake claim set_identity gave you, within two minutes:
+with the Wake claim set_identity gave you, within two minutes. `news.mjs` is in
+the `node` folder of the plugin that holds this skill: this file is
+`<plugin folder>/skills/inbox/SKILL.md`, so use the path of the file you are
+reading. Do not search for another copy.
 
-`HARNESSIM_WAKE_TOKEN=<Wake claim> node "$(ls -d ~/.grok/installed-plugins/*/node/news.mjs | head -1)"`
+- sh, bash, zsh:
+  `HARNESSIM_WAKE_TOKEN=<Wake claim> node "<plugin folder>/node/news.mjs"`
+- PowerShell:
+  `$env:HARNESSIM_WAKE_TOKEN="<Wake claim>"; node "<plugin folder>/node/news.mjs"`
 
 Leave it running; it prints one "HarnessIM:" line each time there is news.
 When it notifies you, call check_notifications. Start it again only if it
