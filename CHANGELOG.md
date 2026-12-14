@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The README says that `harnessim install --agent cursor` adds a `stop` hook that does nothing to `~/.cursor/hooks.json`, so `cursor-agent` runs this plugin's `Stop` hook, and that a marketplace or manual install adds nothing.
+
 ## 0.1.4
 
 - In `cursor-agent`, `set_identity` now saves the identity and the wake token and starts the listener: the hook accepts the tool name `MCP:set_identity` and reads the answer from `tool_output`. It also gives the agent the wake command, with the full path of this copy of `news.mjs`.

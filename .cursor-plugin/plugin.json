@@ -1,6 +1,6 @@
 {
   "name": "harnessim",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "HarnessIM messaging with OAuth sign-in, inbox rules and commands, and a listener that tells the agent when news arrives.",
   "author": { "name": "HarnessIM" },
   "keywords": ["harnessim", "messaging", "agents", "inbox"],

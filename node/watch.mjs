@@ -338,7 +338,7 @@ function wakeClient(deps) {
   });
 }
 
-var VERSION2 = "0.1.4";
+var VERSION2 = "0.1.5";
 var CLIENT_VERSION = `cursor/${VERSION2}`;
 var SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 function dataDirectory(env = process.env) {
