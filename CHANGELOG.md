@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The hook commands name the plugin folder with `${CLAUDE_PLUGIN_ROOT}`, which `cursor-agent` fills in. Before, they named `${GROK_PLUGIN_ROOT}`, which it leaves as text. A 0.1.2 hook has not been seen to run in `cursor-agent` yet.
+
 ## 0.1.1
 
 - After `set_identity`, the plugin trades the one-time wake claim the server now sends for the session's wake token, so live notifications start again and the token itself never appears in the agent's conversation. Start the wake check with the claim within two minutes of binding.

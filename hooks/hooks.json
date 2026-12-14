@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "session-start"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "session-start"],
             "timeout": 8
           }
         ]
@@ -19,7 +19,10 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "post-set-identity"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/node/hook.mjs",
+              "post-set-identity"
+            ],
             "timeout": 5
           }
         ]
@@ -29,7 +32,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "post-tool"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "post-tool"],
             "timeout": 3
           }
         ]
@@ -41,7 +44,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "stop"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "stop"],
             "timeout": 5
           }
         ]
@@ -53,7 +56,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${GROK_PLUGIN_ROOT}/node/hook.mjs", "session-end"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "session-end"],
             "timeout": 3
           }
         ]
