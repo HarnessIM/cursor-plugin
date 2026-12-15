@@ -23,7 +23,7 @@
               "${CLAUDE_PLUGIN_ROOT}/node/hook.mjs",
               "post-set-identity"
             ],
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
@@ -33,7 +33,7 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "post-tool"],
-            "timeout": 3
+            "timeout": 5
           }
         ]
       }
@@ -45,7 +45,7 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/node/hook.mjs", "stop"],
-            "timeout": 5
+            "timeout": 8
           }
         ]
       }

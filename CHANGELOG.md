@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- With the `harnessim` CLI (beta.28 or newer) on the computer, Grok Build's `set_identity` hook starts the CLI's per-session wake helper (`harnessim hook wake --harness grok`) instead of redeeming the wake claim itself, and `news.mjs --session` prints the helper's wakes in the same `HarnessIM:` lines. Without the CLI, an older CLI or on Windows, the plugin keeps its own wake token and listener as before.
+
 ## 0.1.6
 
 - The README says how to install with `cursor-agent` and no `grok` (`harnessim install --agent cursor`), and that `cursor-agent` also loads Claude Code's installed plugins, so their tools do not show that this plugin is installed.
